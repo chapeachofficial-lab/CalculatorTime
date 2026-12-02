@@ -108,18 +108,6 @@
 
     const dayOptions = ['วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์', 'วันอาทิตย์'];
 
-    function createTimeOptions(max, isHour = true) {
-        let options = '';
-        for (let i = 0; i <= max; i++) {
-            const val = i.toString().padStart(2, '0');
-            options += `<option value="${i}">${val}</option>`;
-        }
-        return options;
-    }
-
-    const hoursOptionsHtml = createTimeOptions(23, true);
-    const minutesOptionsHtml = createTimeOptions(59, false);
-
     function addDay(selectedDayIndex = null) {
         const currentCount = daysContainer.children.length;
         if (currentCount >= 7) {
@@ -153,21 +141,11 @@
             <div class="row g-3">
                 <div class="col-md-5">
                     <label class="form-label small text-muted mb-1"><i class="fa-regular fa-clock text-success me-1"></i>เวลาเข้างาน</label>
-                    <div class="d-flex align-items-center gap-1">
-                        <select class="form-select in-hour">${hoursOptionsHtml}</select>
-                        <span>:</span>
-                        <select class="form-select in-min">${minutesOptionsHtml}</select>
-                        <span class="small text-muted ms-1">น.</span>
-                    </div>
+                    <input type="time" class="form-control in-time" value="00:00" aria-label="เวลาเข้างาน">
                 </div>
                 <div class="col-md-5">
                     <label class="form-label small text-muted mb-1"><i class="fa-regular fa-clock text-danger me-1"></i>เวลาออกงาน</label>
-                    <div class="d-flex align-items-center gap-1">
-                        <select class="form-select out-hour">${hoursOptionsHtml}</select>
-                        <span>:</span>
-                        <select class="form-select out-min">${minutesOptionsHtml}</select>
-                        <span class="small text-muted ms-1">น.</span>
-                    </div>
+                    <input type="time" class="form-control out-time" value="00:00" aria-label="เวลาออกงาน">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small text-muted mb-1"><i class="fa-solid fa-mug-hot text-warning me-1"></i>พัก (นาที)</label>
@@ -206,12 +184,18 @@
         const dayCards = daysContainer.querySelectorAll('.day-card');
         dayCards.forEach((card, index) => {
             const dayName = card.querySelector('.day-name').value;
-            const inH = parseInt(card.querySelector('.in-hour').value) || 0;
-            const inM = parseInt(card.querySelector('.in-min').value) || 0;
-            const outH = parseInt(card.querySelector('.out-hour').value) || 0;
-            const outM = parseInt(card.querySelector('.out-min').value) || 0;
-            const breakM = parseInt(card.querySelector('.break-min').value) || 0;
+            const inTime = card.querySelector('.in-time').value;
+            const outTime = card.querySelector('.out-time').value;
+            const breakM = Math.max(0, parseInt(card.querySelector('.break-min').value, 10) || 0);
 
+            if (!inTime || !outTime) {
+                alert(`กรุณากรอกเวลาเข้างานและเวลาออกงานให้ครบใน${dayName}`);
+                valid = false;
+                return;
+            }
+
+            const [inH, inM] = inTime.split(':').map(Number);
+            const [outH, outM] = outTime.split(':').map(Number);
             let inTotalMinutes = (inH * 60) + inM;
             let outTotalMinutes = (outH * 60) + outM;
 
@@ -234,6 +218,8 @@
             li.innerHTML = `<span>${dayName} (พัก ${breakM} นาที)</span> <span>${workH} ชม. ${workM} นาที</span>`;
             breakdownList.appendChild(li);
         });
+
+        if (!valid) return;
 
         const finalH = Math.floor(totalMinutesAllDays / 60);
         const finalM = totalMinutesAllDays % 60;
